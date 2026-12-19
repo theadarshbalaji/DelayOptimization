@@ -116,7 +116,7 @@ bool AP_RangeFinder_USD1_Serial::get_reading(float &reading_m)
     }
 
     // MODIFICATION START: Removed 'sum' logic to eliminate latency
-    float latest_reading = 0; 
+    float latest_reading = 0;
     uint16_t valid_packets_found = 0;
     bool hdr_found = false;
 
@@ -131,7 +131,7 @@ bool AP_RangeFinder_USD1_Serial::get_reading(float &reading_m)
             _linebuf_len = 0;
             hdr_found   = true;
         }
-        
+
         // decode index information using standard array indexing
         if (hdr_found) {
             _linebuf[_linebuf_len] = c;

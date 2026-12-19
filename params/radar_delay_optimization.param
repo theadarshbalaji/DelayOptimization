@@ -1,0 +1,16 @@
+# Radar delay optimization - tuned parameters (Cube Orange+, ArduCopter 4.8-dev)
+# Load in Mission Planner: Config > Full Parameter List > Load from file
+#
+# Also set the baud of whichever serial ports the radars are wired to:
+#   SERIALx_BAUD,115   (115200 baud, NRA24 and MR72 UART output)
+
+# NRA24 terrain radar (downward rangefinder)
+RNGFND1_MAX_RATE,50
+RNGFND1_DELAY_MS,0
+RNGFND1_ORIENT,25
+EK3_RNG_USE_SPD,8
+
+# MR72 obstacle radar (proximity)
+PRX1_MIN,0.2
+PRX1_MAX,40
+AVOID_ENABLE,2

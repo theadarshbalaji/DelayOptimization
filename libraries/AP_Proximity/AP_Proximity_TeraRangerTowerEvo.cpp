@@ -156,7 +156,7 @@ bool AP_Proximity_TeraRangerTowerEvo::read_sensor_data()
         }
     }
 
-    // After the entire UART buffer is cleared, push only the latest tracking packet 
+    // After the entire UART buffer is cleared, push only the latest tracking packet
     if (packet_is_valid) {
         update_sector_data(0,   latest_distances[0]);
         update_sector_data(45,  latest_distances[1]);

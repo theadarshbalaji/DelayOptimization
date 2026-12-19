@@ -1,162 +1,143 @@
-# ArduPilot Project
+<div align="center">
 
-[![Discord](https://img.shields.io/discord/674039678562861068.svg)](https://ardupilot.org/discord)
+<img src="docs/banner.svg" alt="Radar Delay Optimization for agricultural drones" width="100%"/>
 
-[![Test Copter](https://github.com/ArduPilot/ardupilot/workflows/test%20copter/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_sitl_copter.yml) [![Test Plane](https://github.com/ArduPilot/ardupilot/workflows/test%20plane/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_sitl_plane.yml) [![Test Rover](https://github.com/ArduPilot/ardupilot/workflows/test%20rover/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_sitl_rover.yml) [![Test Sub](https://github.com/ArduPilot/ardupilot/workflows/test%20sub/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_sitl_sub.yml) [![Test Tracker](https://github.com/ArduPilot/ardupilot/workflows/test%20tracker/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_sitl_tracker.yml)
+<br/>
 
-[![Test AP_Periph](https://github.com/ArduPilot/ardupilot/workflows/test%20ap_periph/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_sitl_periph.yml) [![Test Chibios](https://github.com/ArduPilot/ardupilot/workflows/test%20chibios/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_chibios.yml) [![Test Linux SBC](https://github.com/ArduPilot/ardupilot/workflows/test%20Linux%20SBC/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_linux_sbc.yml) [![Test Replay](https://github.com/ArduPilot/ardupilot/workflows/test%20replay/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_replay.yml)
+![C++](https://img.shields.io/badge/C%2B%2B-ArduPilot-00599c?style=flat-square&logo=cplusplus&logoColor=white)
+![Flight controller](https://img.shields.io/badge/FC-Cube%20Orange%2B-f47230?style=flat-square)
+![Sensors](https://img.shields.io/badge/Radar-NRA24%20%C2%B7%20MR72-338ced?style=flat-square)
+![Interface](https://img.shields.io/badge/Interface-UART-6a4ce2?style=flat-square)
+![Base](https://img.shields.io/badge/ArduCopter-4.8.0--dev-2ea043?style=flat-square)
 
-[![Test Unit Tests](https://github.com/ArduPilot/ardupilot/workflows/test%20unit%20tests%20and%20sitl%20building/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_unit_tests.yml)[![test size](https://github.com/ArduPilot/ardupilot/actions/workflows/test_size.yml/badge.svg)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_size.yml)
+**Marut Drones · Software Engineering Internship · Summer 2026**
 
-[![Test Environment Setup](https://github.com/ArduPilot/ardupilot/actions/workflows/test_environment.yml/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_environment.yml)
+</div>
 
-[![Cygwin Build](https://github.com/ArduPilot/ardupilot/actions/workflows/cygwin_build.yml/badge.svg)](https://github.com/ArduPilot/ardupilot/actions/workflows/cygwin_build.yml) [![Macos Build](https://github.com/ArduPilot/ardupilot/actions/workflows/macos_build.yml/badge.svg)](https://github.com/ArduPilot/ardupilot/actions/workflows/macos_build.yml)
+---
 
-[![Coverity Scan Build Status](https://scan.coverity.com/projects/5331/badge.svg)](https://scan.coverity.com/projects/ardupilot-ardupilot)
+## The problem
 
-[![Test Coverage](https://github.com/ArduPilot/ardupilot/actions/workflows/test_coverage.yml/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_coverage.yml)
+Marut's crop-spraying drones fly at 4–8 m/s and carry two radars:
 
-[![Autotest Status](https://autotest.ardupilot.org/autotest-badge.svg)](https://autotest.ardupilot.org/)
+| Radar | Job | Symptom |
+|---|---|---|
+| **NRA24** (pointing down) | Terrain following: hold a fixed height above the crop | Reacted late to height changes |
+| **MR72** (pointing forward) | Obstacle avoidance: stop before trees, poles, wires | Saw obstacles late, so the drone stopped late |
 
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/10598/badge)](https://www.bestpractices.dev/projects/10598)
+I traced the delay to two separate causes: **geometry** (where the radars were looking) and **software** (what the drivers did with buffered data).
 
-ArduPilot is the most advanced, full-featured, and reliable open source autopilot software available.
-It has been under development since 2010 by a diverse team of professional engineers, computer scientists, and community contributors.
-Our autopilot software is capable of controlling almost any vehicle system imaginable, from conventional airplanes, quad planes, multi-rotors, and helicopters to rovers, boats, balance bots, and even submarines.
-It is continually being expanded to provide support for new emerging vehicle types.
+## Fix 1: mounting geometry
 
-## The ArduPilot project is made up of
+<img src="docs/mounting_geometry.svg" alt="Radar mounting angles compensating for 15 degree forward pitch" width="100%"/>
 
-- ArduCopter: [code](https://github.com/ArduPilot/ardupilot/tree/master/ArduCopter), [wiki](https://ardupilot.org/copter/index.html)
+In forward flight the airframe pitches about 15° nose-down. With the radars mounted square to the frame, the NRA24 ends up looking *behind* the drone at terrain it has already passed, and the MR72 tips down toward the ground. Pre-tilting each radar by the same 15° makes both beams point where they should at cruise speed:
 
-- ArduPlane: [code](https://github.com/ArduPilot/ardupilot/tree/master/ArduPlane), [wiki](https://ardupilot.org/plane/index.html)
+- **NRA24:** tilted 15° forward, so it is vertical in forward flight. Its wide field of view runs nose-to-tail so pitch changes don't lose the ground.
+- **MR72:** tilted 15° up, so it is level in forward flight and stays off the ground.
 
-- Rover: [code](https://github.com/ArduPilot/ardupilot/tree/master/Rover), [wiki](https://ardupilot.org/rover/index.html)
+## Fix 2: newest packet wins (driver changes)
 
-- ArduSub : [code](https://github.com/ArduPilot/ardupilot/tree/master/ArduSub), [wiki](http://ardusub.com/)
+<img src="docs/newest_packet.svg" alt="Averaging buffered packets versus returning only the newest" width="100%"/>
 
-- Antenna Tracker : [code](https://github.com/ArduPilot/ardupilot/tree/master/AntennaTracker), [wiki](https://ardupilot.org/antennatracker/index.html)
+Both radars stream UART packets faster than the flight controller reads them, so several packets wait in the serial buffer between reads.
 
-## User Support & Discussion Forums
+**NRA24: [`AP_RangeFinder_USD1_Serial.cpp`](libraries/AP_RangeFinder/AP_RangeFinder_USD1_Serial.cpp)**
+The stock driver **averaged** every packet in the buffer, so each reading was partly old data. Now the buffer is still drained and every packet is still checksum-validated, but each valid packet *overwrites* the last one and only the newest is returned:
 
-- Support Forum: <https://discuss.ardupilot.org/>
+```diff
+-    sum += _linebuf[3]*256 + _linebuf[2];
+-    count++;
++    latest_reading = _linebuf[3]*256 + _linebuf[2];   // overwrite, don't accumulate
++    valid_packets_found++;
+ ...
+-    reading_m = (sum * 0.01) / count;
++    reading_m = latest_reading * 0.01;                 // newest packet only
+```
 
-- Community Site: <https://ardupilot.org>
+**MR72: [`AP_Proximity_TeraRangerTowerEvo.cpp`](libraries/AP_Proximity/AP_Proximity_TeraRangerTowerEvo.cpp)**
+On this airframe the MR72's UART stream goes through ArduPilot's TeraRanger Tower Evo proximity driver. The stock driver pushed **every** buffered packet into the obstacle database one after another, so avoidance worked through a backlog of old obstacle positions. Now the 8 sector distances from each CRC-valid packet go into a local array, and once the buffer is empty the database is updated **once**, with the newest set:
 
-## Developer Information
+```cpp
+// inside the read loop: cache, don't publish
+latest_distances[0] = UINT16_VALUE(buffer[2], buffer[3]);   // ...through [7]
+packet_is_valid = true;
 
-- Github repository: <https://github.com/ArduPilot/ardupilot>
+// after the buffer is drained: publish only the newest packet
+if (packet_is_valid) {
+    update_sector_data(0,   latest_distances[0]);
+    // ... 45°, 90° ... 315°
+}
+```
 
-- Main developer wiki: <https://ardupilot.org/dev/>
+Neither change touches the wire protocol or checksum checks, and nothing downstream (EKF, avoidance, logging) changes.
 
-- Developer discussion: <https://discuss.ardupilot.org>
+## Fix 3: parameters
 
-- Developer chat: <https://discord.com/channels/ardupilot>
+Also in [`params/radar_delay_optimization.param`](params/radar_delay_optimization.param), ready to load in Mission Planner.
 
-## Top Contributors
+| Parameter | Value | Why |
+|---|---|---|
+| `RNGFND1_MAX_RATE` | 50 | Use the radar's full update rate instead of dropping packets |
+| `RNGFND1_DELAY_MS` | 0 | Remove the intentional software delay |
+| `RNGFND1_ORIENT` | 25 (Down) | Correct tilt compensation |
+| `EK3_RNG_USE_SPD` | 8 | Let the EKF keep trusting the terrain radar up to 8 m/s |
+| `PRX1_MIN` / `PRX1_MAX` | 0.2 / 40 m | Ignore near-field junk and use the MR72's full range |
+| `AVOID_ENABLE` | 2 | Stop when an obstacle is detected |
+| `SERIALx_BAUD` | 115 | 115200 baud to match both radars |
 
-- [Flight code contributors](https://github.com/ArduPilot/ardupilot/graphs/contributors)
-- [Wiki contributors](https://github.com/ArduPilot/ardupilot_wiki/graphs/contributors)
-- [Most active support forum users](https://discuss.ardupilot.org/u?order=post_count&period=quarterly)
-- [Partners who contribute financially](https://ardupilot.org/about/Partners)
+## Data path
 
-## How To Get Involved
+```mermaid
+flowchart LR
+    subgraph NRA24["NRA24 terrain radar"]
+    A1[UART packets] --> A2["AP_RangeFinder_USD1_Serial<br/><b>newest packet only</b>"] --> A3[RangeFinder] --> A4[EKF3] --> A5[Altitude controller]
+    end
+    subgraph MR72["MR72 obstacle radar"]
+    B1[UART packets] --> B2["AP_Proximity_TeraRangerTowerEvo<br/><b>one update per read</b>"] --> B3[Obstacle database] --> B4[Avoidance]
+    end
+    A5 --> M[Motors]
+    B4 --> M
+```
 
-- The ArduPilot project is open source and we encourage participation and code contributions: [guidelines for contributors to the ardupilot codebase](https://ardupilot.org/dev/docs/contributing.html)
+The drivers are the first code to touch the radar data, so removing the delay there helps everything downstream.
 
-- We have an active group of Beta Testers to help us improve our code: [release procedures](https://ardupilot.org/dev/docs/release-procedures.html)
+## What's in this repo
 
-- Desired Enhancements and Bugs can be posted to the [issues list](https://github.com/ArduPilot/ardupilot/issues).
+This is **not** a full ArduPilot checkout. It holds only the files I changed, at the same paths they have inside ArduPilot, so you can drop them in or apply the patch.
 
-- Help other users with log analysis in the [support forums](https://discuss.ardupilot.org/)
+```
+DelayOptimization/
+├── libraries/
+│   ├── AP_RangeFinder/AP_RangeFinder_USD1_Serial.cpp     ← NRA24 driver (modified)
+│   └── AP_Proximity/AP_Proximity_TeraRangerTowerEvo.cpp  ← MR72 path driver (modified)
+├── patches/radar_delay_optimization.patch                ← both changes as one git patch
+├── params/radar_delay_optimization.param                 ← tuned parameters
+├── docs/                                                 ← diagrams
+└── COPYING.txt                                           ← ArduPilot GPLv3 licence
+```
 
-- Improve the wiki and chat with other [wiki editors on Discord #documentation](https://discord.com/channels/ardupilot)
+## Build and flash
 
-- Contact the developers on one of the [communication channels](https://ardupilot.org/copter/docs/common-contact-us.html)
+The patch is based on ArduPilot `master` at commit [`4b0c2a2`](https://github.com/ArduPilot/ardupilot/commit/4b0c2a22e6280c4ac35078ee7059411e51433bb0) (ArduCopter 4.8.0-dev).
 
-## License
+```bash
+git clone --recurse-submodules https://github.com/ArduPilot/ardupilot.git
+cd ardupilot
+git checkout 4b0c2a2 && git submodule update --init --recursive
+git apply /path/to/DelayOptimization/patches/radar_delay_optimization.patch
 
-The ArduPilot project is licensed under the GNU General Public
-License, version 3.
+./waf configure --board CubeOrangePlus
+./waf copter
+# flash build/CubeOrangePlus/bin/arducopter.apj with Mission Planner → Install Firmware → Load custom firmware
+```
 
-- [Overview of license](https://ardupilot.org/dev/docs/license-gplv3.html)
+The change is also on the [`delay-optimization`](https://github.com/theadarshbalaji/ardupilot/tree/delay-optimization) branch of my ArduPilot fork.
 
-- [Full Text](https://github.com/ArduPilot/ardupilot/blob/master/COPYING.txt)
+## Related work from the same internship
 
-## Maintainers
+- **[Asymmetric Delay Filter](https://github.com/theadarshbalaji/Asymmetric_Delay_Filter)**: stops the drone diving into wells and crop gaps during terrain following
 
-ArduPilot is comprised of several parts, vehicles and boards. The list below
-contains the people that regularly contribute to the project and are responsible
-for reviewing patches on their specific area.
+---
 
-- [Andrew Tridgell](https://github.com/tridge):
-  - ***Vehicle***: Plane, AntennaTracker
-  - ***Board***: Pixhawk, Pixhawk2, PixRacer
-- [Francisco Ferreira](https://github.com/oxinarf):
-  - ***Bug Master***
-- [Grant Morphett](https://github.com/gmorph):
-  - ***Vehicle***: Rover
-- [Willian Galvani](https://github.com/williangalvani):
-  - ***Vehicle***: Sub
-  - ***Board***: Navigator
-- [Michael du Breuil](https://github.com/WickedShell):
-  - ***Subsystem***: Batteries
-  - ***Subsystem***: GPS
-  - ***Subsystem***: Scripting
-- [Peter Barker](https://github.com/peterbarker):
-  - ***Subsystem***: DataFlash, Tools
-- [Randy Mackay](https://github.com/rmackay9):
-  - ***Vehicle***: Copter, Rover, AntennaTracker
-- [Siddharth Purohit](https://github.com/bugobliterator):
-  - ***Subsystem***: CAN, Compass
-  - ***Board***: Cube*
-- [Tom Pittenger](https://github.com/magicrub):
-  - ***Vehicle***: Plane
-- [Bill Geyer](https://github.com/bnsgeyer):
-  - ***Vehicle***: TradHeli
-- [Emile Castelnuovo](https://github.com/emilecastelnuovo):
-  - ***Board***: VRBrain
-- [Georgii Staroselskii](https://github.com/staroselskii):
-  - ***Board***: NavIO
-- [Gustavo José de Sousa](https://github.com/guludo):
-  - ***Subsystem***: Build system
-- [Julien Beraud](https://github.com/jberaud):
-  - ***Board***: Bebop & Bebop 2
-- [Leonard Hall](https://github.com/lthall):
-  - ***Subsystem***: Copter attitude control and navigation
-- [Matt Lawrence](https://github.com/Pedals2Paddles):
-  - ***Vehicle***: 3DR Solo & Solo based vehicles
-- [Matthias Badaire](https://github.com/badzz):
-  - ***Subsystem***: FRSky
-- [Mirko Denecke](https://github.com/mirkix):
-  - ***Board***: BBBmini, BeagleBone Blue, PocketPilot
-- [Paul Riseborough](https://github.com/priseborough):
-  - ***Subsystem***: AP_NavEKF2
-  - ***Subsystem***: AP_NavEKF3
-- [Víctor Mayoral Vilches](https://github.com/vmayoral):
-  - ***Board***: PXF, Erle-Brain 2, PXFmini
-- [Amilcar Lucas](https://github.com/amilcarlucas):
-  - ***Subsystem***: Marvelmind
-- [Samuel Tabor](https://github.com/samuelctabor):
-  - ***Subsystem***: Soaring/Gliding
-- [Henry Wurzburg](https://github.com/Hwurzburg):
-  - ***Subsystem***: OSD
-  - ***Site***: Wiki
-- [Peter Hall](https://github.com/IamPete1):
-  - ***Vehicle***: Tailsitters
-  - ***Vehicle***: Sailboat
-  - ***Subsystem***: Scripting
-- [Andy Piper](https://github.com/andyp1per):
-  - ***Subsystem***: Crossfire
-  - ***Subsystem***: ESC
-  - ***Subsystem***: OSD
-  - ***Subsystem***: SmartAudio
-- [Alessandro Apostoli](https://github.com/yaapu):
-  - ***Subsystem***: Telemetry
-  - ***Subsystem***: OSD
-- [Rishabh Singh](https://github.com/rishabsingh3003):
-  - ***Subsystem***: Avoidance/Proximity
-- [David Bussenschutt](https://github.com/davidbuzz):
-  - ***Subsystem***: ESP32,AP_HAL_ESP32
-- [Charles Villard](https://github.com/Silvanosky):
-  - ***Subsystem***: ESP32,AP_HAL_ESP32
+<sub>Adarsh Balaji · <a href="https://www.linkedin.com/in/theadarshbalaji/">LinkedIn</a> · Built on <a href="https://github.com/ArduPilot/ardupilot">ArduPilot</a>, licensed GPLv3 (see COPYING.txt).</sub>
