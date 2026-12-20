@@ -1,20 +1,10 @@
-<div align="center">
+# Radar Delay Optimization
 
-<img src="docs/banner.svg" alt="Radar Delay Optimization for agricultural drones" width="100%"/>
+**Making two drone radars report the world as it is now, not as it was 100 ms ago, through mounting geometry, ArduPilot driver changes and tuned parameters.**
 
-<br/>
+`C++` `ArduPilot` `Cube Orange+` `NRA24` `MR72` `UART`
 
-![C++](https://img.shields.io/badge/C%2B%2B-ArduPilot-2f7d1f?style=for-the-badge&logo=cplusplus&logoColor=white)
-![Flight controller](https://img.shields.io/badge/FC-Cube%20Orange%2B-5a8a1e?style=for-the-badge)
-![Sensors](https://img.shields.io/badge/Radar-NRA24%20%C2%B7%20MR72-b45309?style=for-the-badge)
-![Interface](https://img.shields.io/badge/Interface-UART-8b5a2b?style=for-the-badge)
-![Base](https://img.shields.io/badge/ArduCopter-4.8.0--dev-3d6b22?style=for-the-badge)
-
-**Marut Drones · Software Engineering Internship · Summer 2026**
-
-</div>
-
----
+Built during my embedded software internship at Marut Drones, summer 2026.
 
 ## The problem
 
