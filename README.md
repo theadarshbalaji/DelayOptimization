@@ -1,6 +1,6 @@
 # Radar Delay Optimization
 
-**Making two drone radars report the world as it is now, not as it was 100 ms ago, through mounting geometry, ArduPilot driver changes and tuned parameters.**
+**Cutting the lag on two drone radars that were reporting what they saw 100 ms earlier, using mounting geometry, ArduPilot driver changes and tuned parameters.**
 
 `C++` `ArduPilot` `Cube Orange+` `NRA24` `MR72` `UART`
 
@@ -15,7 +15,7 @@ Marut's crop-spraying drones fly at 4–8 m/s and carry two radars:
 | **NRA24** (pointing down) | Terrain following: hold a fixed height above the crop | Reacted late to height changes |
 | **MR72** (pointing forward) | Obstacle avoidance: stop before trees, poles, wires | Saw obstacles late, so the drone stopped late |
 
-I traced the delay to two separate causes: **geometry** (where the radars were looking) and **software** (what the drivers did with buffered data).
+I traced the delay to two separate causes: geometry (where the radars were looking) and software (what the drivers did with buffered data).
 
 ## Fix 1: mounting geometry
 
@@ -33,7 +33,7 @@ In forward flight the airframe pitches about 15° nose-down. With the radars mou
 Both radars stream UART packets faster than the flight controller reads them, so several packets wait in the serial buffer between reads.
 
 **NRA24: [`AP_RangeFinder_USD1_Serial.cpp`](libraries/AP_RangeFinder/AP_RangeFinder_USD1_Serial.cpp)**
-The stock driver **averaged** every packet in the buffer, so each reading was partly old data. Now the buffer is still drained and every packet is still checksum-validated, but each valid packet *overwrites* the last one and only the newest is returned:
+The stock driver averaged every packet in the buffer, so each reading was partly old data. Now the buffer is still drained and every packet is still checksum-validated, but each valid packet *overwrites* the last one and only the newest is returned:
 
 ```diff
 -    sum += _linebuf[3]*256 + _linebuf[2];
@@ -46,7 +46,7 @@ The stock driver **averaged** every packet in the buffer, so each reading was pa
 ```
 
 **MR72: [`AP_Proximity_TeraRangerTowerEvo.cpp`](libraries/AP_Proximity/AP_Proximity_TeraRangerTowerEvo.cpp)**
-On this airframe the MR72's UART stream goes through ArduPilot's TeraRanger Tower Evo proximity driver. The stock driver pushed **every** buffered packet into the obstacle database one after another, so avoidance worked through a backlog of old obstacle positions. Now the 8 sector distances from each CRC-valid packet go into a local array, and once the buffer is empty the database is updated **once**, with the newest set:
+On this airframe the MR72's UART stream goes through ArduPilot's TeraRanger Tower Evo proximity driver. The stock driver pushed every buffered packet into the obstacle database one after another, so avoidance worked through a backlog of old obstacle positions. Now the 8 sector distances from each CRC-valid packet go into a local array, and once the buffer is empty the database is updated a single time, with the newest set:
 
 ```cpp
 // inside the read loop: cache, don't publish
@@ -94,7 +94,7 @@ The drivers are the first code to touch the radar data, so removing the delay th
 
 ## What's in this repo
 
-This is **not** a full ArduPilot checkout. It holds only the files I changed, at the same paths they have inside ArduPilot, so you can drop them in or apply the patch.
+This isn't a full ArduPilot checkout. It holds only the files I changed, at the same paths they have inside ArduPilot, so you can drop them in or apply the patch.
 
 ```
 DelayOptimization/
@@ -126,7 +126,7 @@ The change is also on the [`delay-optimization`](https://github.com/theadarshbal
 
 ## Related work from the same internship
 
-- **[Asymmetric Delay Filter](https://github.com/theadarshbalaji/Asymmetric_Delay_Filter)**: stops the drone diving into wells and crop gaps during terrain following
+- [Asymmetric Delay Filter](https://github.com/theadarshbalaji/Asymmetric_Delay_Filter): stops the drone diving into wells and crop gaps during terrain following
 
 ---
 
